@@ -1,5 +1,4 @@
 import 'package:calmcomes_app/screens/index_screen.dart';
-import 'package:calmcomes_app/screens/index_screen2.dart';
 import 'package:flutter/material.dart';
 import 'package:calmcomes_app/routes/route_generator.dart';
 import 'package:calmcomes_app/themes/app_theme.dart';

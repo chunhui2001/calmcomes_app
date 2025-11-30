@@ -1,158 +1,129 @@
-import 'package:calmcomes_app/injection_container.dart';
-import 'package:flutter/material.dart';
-import 'package:logger/logger.dart';
 
+import 'package:calmcomes_app/injection_container.dart';
+import 'package:calmcomes_app/models/feed_item.dart';
+import 'package:calmcomes_app/navigate/navigate.dart';
+import 'package:calmcomes_app/screens/card_details_screen.dart';
+import 'package:calmcomes_app/screens/waiter_screen.dart';
+import 'package:calmcomes_app/services/feeds_service.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+import 'package:logger/logger.dart';
+import 'package:calmcomes_app/component/image_button.dart';
+
+part "index_screen.e.dart";
 
 final log = sl<Logger>();
 
 class IndexScreen extends StatefulWidget {
-  static const routeName = "/index";
+  static const routeName = "/index-screen";
 
   const IndexScreen({super.key});
 
   @override
-  State<IndexScreen> createState() => _IndexScreenState();
+  State<IndexScreen> createState() => _IndexScreen();
 }
 
-class _IndexScreenState extends State<IndexScreen>
+class _IndexScreen extends State<IndexScreen>
     with SingleTickerProviderStateMixin {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
   late TabController _tabController;
+
+  final feedService = sl<FeedService>();
+
+  List<FeedItem>? items;
 
   @override
   void initState() {
     super.initState();
+
     _tabController = TabController(length: 3, vsync: this);
+
+    feedService.feedsList().then((list) => {
+
+      setState(() {
+        items = list;
+      })
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        body: CustomScrollView(
-          slivers: [
-            // 顶部 AppBar + 顶部按钮行
-            SliverAppBar(
-              pinned: true,
-              backgroundColor: Colors.pinkAccent,
-              automaticallyImplyLeading: false,
-              leadingWidth: 260,
-              leading: const TopLeftButton(),
-              expandedHeight: 160,
-              flexibleSpace: FlexibleSpaceBar(
-                background: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    buildPadding1(),
-                    buildPadding2(),
-                  ],
-                ),
-              ),
-            ),
-
-            // 粘性 TabBar
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: _SliverAppBarDelegate(
-                TabBar(
-                  controller: _tabController,
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  // indicator: const SizedBox.shrink(),
-                  tabs: const [
-                    Tab(text: "附近"),
-                    Tab(text: "关注"),
-                    Tab(text: "推荐"),
-                  ],
-                ),
-              ),
-            ),
-
-            // TabBarView 内容
-            SliverFillRemaining(
-              child: TabBarView(
-                controller: _tabController,
-                children: const [
-                  Center(child: Text("renent")),
-                  Center(child: Text("2")),
-                  Center(child: Text("3")),
+    return Scaffold(
+      key: _scaffoldKey,
+      appBar: AppBar(
+        backgroundColor: Colors.pinkAccent,
+        // title: Text("设备信息"),
+        automaticallyImplyLeading: false, // 不显示后退按钮
+        leadingWidth: 260, // 增加左边区域宽度
+        leading: TopLeftButton(),
+      ),
+      body: Column(
+        children: [
+          buildPadding1(),
+          buildPadding2(),
+          Expanded(
+            child: DefaultTabController(
+              length: 3,
+              child: Column(
+                children: [
+                  TabBar(
+                    controller: _tabController,
+                    isScrollable: true, // 可滑动，使左对齐生效
+                    tabAlignment: TabAlignment.start, // 靠左对齐
+                    // indicator: SizedBox.shrink(),      // 去掉底部指示器
+                    tabs: [
+                      Tab(text: "附近"),
+                      Tab(text: "关注"),
+                      Tab(text: "推荐"),
+                      // Tab(text: "热门话题"),
+                    ],
+                  ),
+                  SizedBox(),
+                  Expanded(
+                    child: TabBarView(
+                      controller: _tabController,
+                      children: [
+                        MasonryGridView.count(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 16,
+                          ),
+                          crossAxisCount: 2, // 两列
+                          mainAxisSpacing: 12, // 上下间距
+                          crossAxisSpacing: 12, // 左右间距
+                          physics: const BouncingScrollPhysics(), // iOS 回弹
+                          itemCount: items == null ? 0 : items!.length,
+                          itemBuilder: (context, index) {
+                            final data = items![index];
+                            return Card1(
+                              imageUrl: data.img,
+                              title: data.title,
+                              like: data.like,
+                              name: data.name,
+                              distance: data.distance,
+                              avatar: data.avatar,
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => CardDetailsScreen(
+                                      feedItem: data,
+                                    ),
+                                  ),
+                                );
+                              }
+                            );
+                          },
+                        ),
+                        Text("2"),
+                        Text("3"),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // 顶部第一排按钮
-  Padding buildPadding1() {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: const [
-          BuildImageButton(
-            imagePath:
-            "https://www.pngplay.com/wp-content/uploads/13/Symbol-Logo-Transparent-Image.png",
-            text: "技师",
-          ),
-          BuildImageButton(
-            imagePath:
-            "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR3DuUXG2ue_bB3rkt_3mFVm_ofkL1jyq_tRw&s",
-            text: "严选",
-          ),
-          BuildImageButton(
-            imagePath:
-            "https://images.vexels.com/media/users/3/142789/isolated/preview/2bfb04ad814c4995f0c537c68db5cd0b-multicolor-swirls-circle-logo.png",
-            text: "理疗师",
-          ),
-          BuildImageButton(
-            imagePath:
-            "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSG_to1asTtxYyJbtVoAx1UgB9ZkcKAXSx9aw&s",
-            text: "特惠专区",
-          ),
-          BuildImageButton(
-            imagePath:
-            "https://cdn.pixabay.com/photo/2017/03/16/21/18/logo-2150297_640.png",
-            text: "榜单",
-          ),
-        ],
-      ),
-    );
-  }
-
-  // 顶部第二排按钮
-  Padding buildPadding2() {
-    return Padding(
-      padding: const EdgeInsets.all(10),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: const [
-          BuildImageButton(
-            imagePath:
-            "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQNOHZTjTNfzlxgkO93TgCsYgk4jTU9Cm0zDA&s",
-            text: "每日签到",
-          ),
-          BuildImageButton(
-            imagePath:
-            "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTRID1nRkaZ3Ysi0wXgi_99ZYzNZojJ2F2umQ&s",
-            text: "邀请返佣",
-          ),
-          BuildImageButton(
-            imagePath:
-            "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSNT92999_I2LbKoXGIM6jP22Ek-SNIgwAhBg&s",
-            text: "会员中心",
-          ),
-          BuildImageButton(
-            imagePath:
-            "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRWeM3wSpm-x7hk_SltDW5urc7JCK_G8HlcIQ&s",
-            text: "领券中心",
-          ),
-          BuildImageButton(
-            imagePath:
-            "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRxs-cOG-HxLY0l1FYIxjfo_AU5Ddidu1WSTA&s",
-            text: "招聘合作",
           ),
         ],
       ),
@@ -160,34 +131,117 @@ class _IndexScreenState extends State<IndexScreen>
   }
 }
 
-// 自定义 SliverPersistentHeader delegate
-class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
-  final TabBar _tabBar;
+class Card1 extends StatelessWidget {
+  final String imageUrl;
+  final String title;
+  final String like;
+  final String name;
+  final String distance;
+  final String avatar;
 
-  _SliverAppBarDelegate(this._tabBar);
+  final VoidCallback? onTap; // <-- 添加这一行
+
+  const Card1({
+    super.key,
+    required this.imageUrl,
+    required this.title,
+    required this.like,
+    required this.name,
+    required this.distance,
+    required this.avatar,
+    this.onTap, // <-- 接收 onTap
+  });
 
   @override
-  double get minExtent => _tabBar.preferredSize.height;
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 图片 + 点赞
+          Stack(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.network(imageUrl, fit: BoxFit.cover),
+              ),
 
-  @override
-  double get maxExtent => _tabBar.preferredSize.height;
+              // 右下角点赞数
+              Positioned(
+                bottom: 8,
+                right: 8,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: Colors.black45,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.favorite, size: 14, color: Colors.redAccent),
+                      const SizedBox(width: 4),
+                      Text(
+                        like,
+                        style: const TextStyle(fontSize: 12, color: Colors.white),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
 
-  @override
-  Widget build(
-      BuildContext context, double shrinkOffset, bool overlapsContent) {
-    return Container(
-      color: Colors.white, // TabBar 背景色
-      child: _tabBar,
+          const SizedBox(height: 8),
+
+          // 文本标题（两行）
+          Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+          ),
+
+          const SizedBox(height: 8),
+          // 头像 + 名字 + 距离
+          Row(
+            children: [
+              // 头像
+              ClipOval(
+                child: Image.network(
+                  avatar,
+                  width: 26,
+                  height: 26,
+                  fit: BoxFit.cover,
+                ),
+              ),
+              const SizedBox(width: 8),
+
+              // 名字
+              Expanded(
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                ),
+              ),
+
+              // 距离
+              Text(
+                distance,
+                style: const TextStyle(fontSize: 12, color: Colors.black45),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 6),
+
+        ],
+      ),
     );
   }
-
-  @override
-  bool shouldRebuild(_SliverAppBarDelegate oldDelegate) {
-    return false;
-  }
 }
-
-// 顶部左侧按钮
 
 class TopLeftButton extends StatelessWidget {
   const TopLeftButton({super.key});
@@ -196,14 +250,12 @@ class TopLeftButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque, // 确保空白区域也能点击
-      onTap: () {
-        log.i("ddd");
-      },
+      onTap: () {},
       child: Row(
         mainAxisSize: MainAxisSize.min, // 避免占满整个左侧
         children: [
           Padding(
-            padding: EdgeInsets.only(left: 10),
+            padding: EdgeInsets.only(left: 16),
             child: Icon(Icons.location_on_outlined),
           ),
           ConstrainedBox(
@@ -211,73 +263,19 @@ class TopLeftButton extends StatelessWidget {
               maxWidth: 200, // 最大宽度
               minWidth: 50, // 最小宽度，可选
             ),
-            child: Text(
-              '龙华园一1区',
-              style: TextStyle(fontSize: 16, color: Colors.white),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            child: Padding(
+              padding: EdgeInsets.only(left: 2),
+              child: Text(
+                '龙华园一1区',
+                style: TextStyle(fontSize: 16, color: Colors.white),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ),
           Icon(Icons.arrow_drop_down),
         ],
       ),
-    );
-  }
-}
-
-// 按钮控件
-class BuildImageButton extends StatelessWidget {
-  final String imagePath;
-  final String text;
-  final VoidCallback? onTap;
-  final double width;
-  final double height;
-
-  const BuildImageButton({
-    super.key,
-    required this.imagePath,
-    required this.text,
-    this.onTap,
-    this.width = 50,
-    this.height = 50,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          getImage(),
-          const SizedBox(height: 4),
-          Text(
-            text,
-            style: const TextStyle(fontSize: 12),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Image getImage() {
-    return imagePath.startsWith("http")
-        ? Image.network(
-      imagePath,
-      width: width,
-      height: height,
-      errorBuilder: (context, error, stackTrace) =>
-          Icon(Icons.broken_image, size: width),
-    )
-        : Image.asset(
-      imagePath,
-      width: width,
-      height: height,
-      fit: BoxFit.cover,
     );
   }
 }
